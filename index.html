@@ -1116,6 +1116,7 @@ body.fag-start .app{grid-template-columns:minmax(0,1fr)}
 .lag-box{flex:none;width:46px;height:30px;border:1.5px solid #141E36;border-radius:6px;font-size:.62rem;color:#56617A;display:flex;align-items:flex-start;justify-content:center;padding-top:2px}
 .lag-intro{font-size:.92rem;color:#3A4560;margin:6px 0 4px}.lag-src{font-size:.75rem;color:#56617A;margin-top:16px}
 .lag-hint{font-size:.88rem;color:var(--muted)}
+.tv-steps{display:flex;flex-wrap:wrap;gap:6px;width:100%}.tv-stepn{margin:0 0 4px;font-family:var(--f-mono);font-size:.78rem;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
 /*K9CSSEND*/
 .lvd{display:inline-block;width:.6em;height:.6em;border-radius:50%;background:var(--c);margin-right:.45em;vertical-align:.05em;flex:none}
 /* ===== Tavla ===== */
@@ -8489,23 +8490,44 @@ TVX.brok=(el,c={})=>tvMount(el,{
     return `<p class="tv-eq">${tvFr(S.n,S.d)} ${S.op==='+'?'+':'−'} ${tvFr(S.n2,S.d2)} = ${tvFr(S.n*L/S.d,L)} ${S.op==='+'?'+':'−'} ${tvFr(S.n2*L/S.d2,L)} = <b>${tvFr(rn,L)}</b>${g>1?` = ${tvFr(rn/g,L/g)}`:''}</p><p>Fellesnevneren ${L} er det minste tallet begge nevnerne går opp i. Nå er bitene like store, og vi regner med tellerne.</p>`; } });
 
 TVX.brokareal=(el,c={})=>tvMount(el,{
-  ctl:tvSeg('mode',[['del','Brøk · brøk'],['hel','Helt tall · brøk']],'Visning')+tvW('mode=del',tvS('a','Teller 1',1,8,c.a??2)+tvS('b','Nevner 1',1,8,c.b??3))+tvW('mode=hel',tvS('h','Helt tall',1,6,3))+tvS('c2','Teller 2',1,8,c.c??3)+tvS('d','Nevner 2',1,8,c.d??4)+tvSeg('skjul',[['0','Vis svaret'],['1','Skjul svaret']],'Svar'),
-  state:{mode:c.mode||'del',a:c.a??2,b:c.b??3,h:3,c2:c.c??3,d:c.d??4,skjul:0}, lim:{a:S=>[1,S.b],c2:S=>[1,S.d]},
-  draw(S,st){ if(S.mode==='del'){ const Z=330, x0=330, y0=15, cw=Z/S.b, rh=Z/S.d; let s='';
-      const H=S.skjul===1;
-      for(let i=0;i<S.b;i++) for(let j=0;j<S.d;j++){ const A=i<S.a, C=j<S.c2&&!H; s+=`<rect x="${x0+i*cw}" y="${y0+j*rh}" width="${cw}" height="${rh}" class="tv-fp ${A&&C?'c3':A?'c1':C?'c2':''}"/>`; }
-      s+=`<rect x="${x0}" y="${y0}" width="${Z}" height="${Z}" class="tv-fout"/>`+tvT(x0+S.a*cw/2,y0+Z+34,`${S.a}/${S.b}`,'tv-lb pen')+tvT(x0-40,y0+S.c2*rh/2+8,`${S.c2}/${S.d}`,'tv-lb red');
-      st.innerHTML=tvSvg(1000,390,s,'Arealmodell');
+  ctl:tvSeg('mode',[['del','Brøk · brøk'],['hel','Helt tall · brøk']],'Visning')+tvW('mode=del',tvS('a','Teller 1',1,8,c.a??2)+tvS('b','Nevner 1',1,8,c.b??3))+tvW('mode=hel',tvS('h','Helt tall',1,6,3))+tvS('c2','Teller 2',1,8,c.c??3)+tvS('d','Nevner 2',1,8,c.d??4)
+    +`<span class="tv-steps">${tvB('prev','← Forrige steg')}${tvB('next','Neste steg →','')}${tvB('all','Vis alt')}${tvB('reset','Start på nytt')}</span>`,
+  state:{mode:c.mode||'del',a:c.a??2,b:c.b??3,h:3,c2:c.c??3,d:c.d??4,step:1}, lim:{a:S=>[1,S.b],c2:S=>[1,S.d]},
+  onInput(S){ S.step=1; }, onSeg(S){ S.step=1; },
+  act(S,a){ const N=S.mode==='del'?6:4; if(a==='next') S.step=Math.min(N,S.step+1); else if(a==='prev') S.step=Math.max(1,S.step-1); else if(a==='all') S.step=N; else if(a==='reset') S.step=1; },
+  draw(S,st){
+    const stepLab=(k,N)=>`<p class="tv-stepn">Steg ${k} av ${N}</p>`;
+    if(S.mode==='del'){ const N=6, k=Math.min(S.step,N), Z=330, x0=330, y0=15, cw=Z/S.b, rh=Z/S.d; let s='';
       const n=S.a*S.c2, d=S.b*S.d, g=gcd(n,d);
-      if(H) return `<p class="tv-eq">${tvFr(S.c2,S.d)} av ${tvFr(S.a,S.b)} = ${tvFr(S.a,S.b)} · ${tvFr(S.c2,S.d)} = <b>?</b></p><p>Det blå er ${tvFr(S.a,S.b)} av kvadratet. Hvor stor del av hele kvadratet blir det når vi tar ${tvFr(S.c2,S.d)} av det blå? Gjett først, og trykk så «Vis svaret».</p>`;
-      return `<p class="tv-eq">${tvFr(S.c2,S.d)} av ${tvFr(S.a,S.b)} = ${tvFr(S.a,S.b)} · ${tvFr(S.c2,S.d)} = <b>${tvFr(n,d)}</b>${g>1?` = ${tvFr(n/g,d/g)}`:''}</p><p>Kvadratet er 1 hel. Den lilla delen er der begge brøkene overlapper: ${n} av ${d} ruter. Vi ganger teller med teller og nevner med nevner.</p>`; }
-    const tot=S.h*S.c2, wh=Math.max(1,Math.ceil(tot/S.d)), W=200; let s='';
+      if(k===1) s+=`<rect x="${x0}" y="${y0}" width="${Z}" height="${Z}" class="tv-fp"/>`+tvT(x0+Z/2,y0+Z/2+12,'1 hel','tv-lb');
+      else for(let i=0;i<S.b;i++) for(let j=0;j<(k>=3?S.d:1);j++){ const A=i<S.a, C=j<S.c2&&k>=4, h=k>=3?rh:Z;
+        s+=`<rect x="${x0+i*cw}" y="${y0+j*h}" width="${cw}" height="${h}" class="tv-fp ${A&&C?'c3':A?'c1':C?'c2':''}"/>`;
+        if(k>=5&&A&&C) s+=tvT(x0+i*cw+cw/2,y0+j*rh+rh/2+10,(j*S.a+i+1),'tv-lb sm'); }
+      s+=`<rect x="${x0}" y="${y0}" width="${Z}" height="${Z}" class="tv-fout"/>`;
+      if(k>=2) s+=tvT(x0+S.a*cw/2,y0+Z+34,`${S.a}/${S.b}`,'tv-lb pen');
+      if(k>=3) s+=tvT(x0-40,y0+S.c2*rh/2+8,`${S.c2}/${S.d}`,'tv-lb red');
+      st.innerHTML=tvSvg(1000,390,s,'Arealmodell');
+      const q=`${tvFr(S.c2,S.d)} av ${tvFr(S.a,S.b)} = ${tvFr(S.a,S.b)} · ${tvFr(S.c2,S.d)}`;
+      const T=[
+        `<p class="tv-eq">${q} = <b>?</b></p><p>Kvadratet er <b>1 hel</b>. Vi skal finne ${tvFr(S.c2,S.d)} av ${tvFr(S.a,S.b)}. Hva tror du svaret blir? Blir det mer eller mindre enn ${tvFr(S.a,S.b)}?</p>`,
+        `<p class="tv-eq">${q} = <b>?</b></p><p>Vi deler kvadratet i ${S.b} like store kolonner og farger ${S.a} av dem. Det blå er ${tvFr(S.a,S.b)} av kvadratet.</p>`,
+        `<p class="tv-eq">${q} = <b>?</b></p><p>Nå deler vi kvadratet i ${S.d} like store rader. Vi skal ta ${S.c2} av radene i det blå. <b>Gjett:</b> hvor stor del av hele kvadratet blir det?</p>`,
+        `<p class="tv-eq">${q} = <b>?</b></p><p>Den lilla delen er ${tvFr(S.c2,S.d)} av det blå. Hvor mange ruter er lilla, og hvor mange ruter er det i hele kvadratet?</p>`,
+        `<p class="tv-eq">${q} = <b>${tvFr(n,d)}</b></p><p>Hele kvadratet har ${S.b} · ${S.d} = <b>${d}</b> ruter. ${S.a} · ${S.c2} = <b>${n}</b> av dem er lilla. Svaret er ${tvFr(n,d)}.</p>`,
+        `<p class="tv-eq">${q} = ${tvFr(n,d)}${g>1?` = <b>${tvFr(n/g,d/g)}</b>`:''}</p><p><b>Regel:</b> teller ganger teller og nevner ganger nevner. ${g>1?`Til slutt forkorter vi med ${g}.`:'Brøken kan ikke forkortes.'} Svaret er mindre enn ${tvFr(S.a,S.b)}, fordi vi tar en del av en del.</p>`];
+      return stepLab(k,N)+T[k-1]; }
+    const N=4, k=Math.min(S.step,N), tot=S.h*S.c2, wh=Math.max(1,Math.ceil(tot/S.d)), W=200; let s='';
     for(let i=0;i<S.h;i++) s+=tvBar(60+i*(W+20),20,W,56,S.d,S.c2,'c1');
-    if(S.skjul===1){ s+=tvT(40,165,'=','tv-big')+tvT(500,170,'?','tv-big'); st.innerHTML=tvSvg(1000,210,s,'Gjentatt addisjon');
-      return `<p class="tv-eq">${S.h} · ${tvFr(S.c2,S.d)} = ${Array(S.h).fill(tvFr(S.c2,S.d)).join(' + ')} = <b>?</b></p><p>Hvor mye blir det til sammen? Gjett først, og trykk så «Vis svaret».</p>`; }
-    for(let u=0;u<wh;u++) s+=tvBar(60+u*(W+20),130,W,56,S.d,Math.max(0,Math.min(S.d,tot-u*S.d)),'c3');
-    s+=tvT(40,165,'=','tv-big'); st.innerHTML=tvSvg(1000,210,s,'Gjentatt addisjon');
-    return `<p class="tv-eq">${S.h} · ${tvFr(S.c2,S.d)} = ${Array(S.h).fill(tvFr(S.c2,S.d)).join(' + ')} = <b>${tvFr(tot,S.d)}</b></p><p>Helt tall ganger brøk er gjentatt addisjon. Vi ganger bare telleren.</p>`; } });
+    if(k>=3){ for(let u=0;u<wh;u++) s+=tvBar(60+u*(W+20),130,W,56,S.d,Math.max(0,Math.min(S.d,tot-u*S.d)),'c3'); s+=tvT(40,165,'=','tv-big'); }
+    else if(k===2) s+=tvT(40,165,'=','tv-big')+tvT(500,170,'?','tv-big');
+    st.innerHTML=tvSvg(1000,210,s,'Gjentatt addisjon');
+    const sum=Array(S.h).fill(tvFr(S.c2,S.d)).join(' + '), w=Math.floor(tot/S.d), r=tot%S.d, g=gcd(tot,S.d);
+    const T=[
+      `<p class="tv-eq">${S.h} · ${tvFr(S.c2,S.d)} = <b>?</b></p><p>Hva betyr ${S.h} · ${tvFr(S.c2,S.d)}? Hver strimmel viser ${tvFr(S.c2,S.d)}. Hva tror du svaret blir?</p>`,
+      `<p class="tv-eq">${S.h} · ${tvFr(S.c2,S.d)} = ${sum} = <b>?</b></p><p>Å gange med ${S.h} er det samme som å legge sammen ${tvFr(S.c2,S.d)} ${S.h} ganger. <b>Gjett:</b> hvor mye blir det til sammen?</p>`,
+      `<p class="tv-eq">${S.h} · ${tvFr(S.c2,S.d)} = ${sum} = <b>${tvFr(tot,S.d)}</b></p><p>Vi samler bitene: til sammen ${tot} ${S.d===2?'halvdeler':'deler'} der hver er ${tvFr(1,S.d)}.</p>`,
+      `<p class="tv-eq">${S.h} · ${tvFr(S.c2,S.d)} = ${tvFr(tot,S.d)}${w&&r?` = <b>${w} ${tvFr(r,S.d)}</b>`:!r?` = <b>${w}</b>`:g>1?` = <b>${tvFr(tot/g,S.d/g)}</b>`:''}</p><p><b>Regel:</b> helt tall ganger brøk: vi ganger bare telleren, ${S.h} · ${S.c2} = ${tot}. Nevneren er den samme.</p>`];
+    return stepLab(k,N)+T[k-1]; } });
 
 TVX.brokdel=(el,c={})=>tvMount(el,{
   ctl:tvS('a','Teller 1',1,12,c.a??3)+tvS('b','Nevner 1',1,8,c.b??1)+tvS('c2','Teller 2',1,8,c.c??1)+tvS('d','Nevner 2',1,8,c.d??4),
