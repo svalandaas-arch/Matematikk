@@ -51,8 +51,7 @@ nav button[aria-selected=true]{background:var(--yel);color:#2b1a3f;border-color:
 
 <style>
 .view[hidden]{display:none}
-.stage{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}
-@media(max-width:860px){.stage{grid-template-columns:minmax(0,1fr)}}
+.stage{display:flex;justify-content:center}
 .ballwrap{display:flex;flex-direction:column;align-items:center;gap:18px}
 .ball{width:min(100%,520px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;position:relative;
   background:radial-gradient(circle at 32% 28%,#ff8a7c 0,#e63b2e 38%,#a81f16 100%);box-shadow:0 24px 40px -18px #a81f1699, inset -18px -24px 40px #0003}
@@ -85,20 +84,22 @@ nav button[aria-selected=true]{background:var(--yel);color:#2b1a3f;border-color:
         <button class="big" id="drawBtn">Trekk neste</button>
         <button id="showBtn">Vis svar</button>
         <button id="undoBtn">Angre</button>
+        <button id="menuBtn" aria-haspopup="dialog">Lærermeny</button>
       </div>
-      <p class="hint">Mellomrom = trekk neste · S = vis/skjul svar</p>
-    </div>
-    <div>
       <div class="meta"><span>Trukket <b id="cnt">0</b> av <b id="tot">0</b></span><span>Rundekode <b id="codeShow"></b></span></div>
-      <h2>Svarene som er trukket</h2>
-      <div class="master" id="master"></div>
+      <p class="hint">Mellomrom = trekk neste · S = vis/skjul svar · M = lærermeny</p>
     </div>
   </div>
 </section>
 
 <style>
-.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);border-top:2px solid var(--line)}
-@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
+dialog.drawer{margin:0 0 0 auto;height:100%;max-height:none;width:min(600px,100vw);border:0;padding:0;background:var(--bg);color:var(--ink);box-shadow:-24px 0 48px #0004}
+dialog.drawer::backdrop{background:#1a1222aa}
+.din{padding:20px clamp(16px,3vw,28px) 40px}
+.dhead{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.dhead h2{margin:0}
+dialog h3{font:800 20px/1.1 "Baloo 2",sans-serif;margin:26px 0 10px}
+ol.hist{max-height:none}
 ol.hist{list-style:none;margin:0;padding:0;max-height:440px;overflow:auto;border:2px solid var(--line);border-radius:14px}
 ol.hist li{display:flex;align-items:center;gap:12px;padding:8px 14px;border-bottom:1px solid var(--line);font:600 22px "Baloo 2",sans-serif}
 ol.hist li:last-child{border:0}
@@ -110,21 +111,21 @@ ol.hist .eq{color:var(--red);margin-left:auto}
 .verdict{font:800 22px "Baloo 2",sans-serif;margin:10px 0 0}
 .verdict.yes{color:var(--red)}
 </style>
-<section class="view band two" id="trekk2" style="padding-top:28px">
-  <div>
-    <h2>Oppgavene i rekkefølge</h2>
-    <ol class="hist" id="hist"></ol>
-  </div>
-  <div>
-    <h2>Sjekk et brett</h2>
-    <form class="chk" id="chkForm">
+<dialog id="menu" class="drawer" aria-labelledby="menuT"><div class="din">
+  <div class="dhead"><h2 id="menuT">Lærermeny</h2><button id="menuClose" type="button">Lukk</button></div>
+  <p class="hint" style="text-align:left">Skjult for elevene. Lukk med Esc eller ved å klikke utenfor.</p>
+  <h3>Svarene som er trukket</h3>
+  <div class="master" id="master"></div>
+  <h3>Oppgavene i rekkefølge</h3>
+  <ol class="hist" id="hist"></ol>
+  <h3>Sjekk et brett</h3>
+  <form class="chk" id="chkForm">
       <label for="chkNo">Brett nr.</label>
       <input id="chkNo" type="number" min="1" value="1" inputmode="numeric">
       <button>Sjekk</button>
     </form>
     <div id="chkOut"></div>
-  </div>
-</section>
+</div></dialog>
 
 <style>
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:24px}
@@ -279,9 +280,12 @@ function renderCards(){
 function renderAll(){renderCaller(false);renderCards();$('#chkNo').max=S.n;
   const f=$('#setupForm');f.ops.value=S.ops;f.lv.value=S.lv;f.mx.value=S.mx?'1':'0';$('#nCards').value=S.n;$('#code').value=S.code;}
 function view(v){document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));
-  $('#trekk').hidden=$('#trekk2').hidden=v!=='trekk';$('#brett').hidden=v!=='brett';$('#oppsett').hidden=v!=='oppsett';}
+  $('#trekk').hidden=v!=='trekk';$('#brett').hidden=v!=='brett';$('#oppsett').hidden=v!=='oppsett';}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>view(b.dataset.v));
 $('#drawBtn').onclick=draw;
+const M=$('#menu'),openM=()=>{try{M.showModal()}catch(e){M.setAttribute('open','')}},closeM=()=>{try{M.close()}catch(e){M.removeAttribute('open')}};
+$('#menuBtn').onclick=openM;$('#menuClose').onclick=closeM;
+M.addEventListener('click',e=>{if(e.target===M)closeM()});
 $('#printBtn').onclick=()=>{try{window.print()}catch(e){}};
 $('#showBtn').onclick=()=>{S.show=!S.show;save();renderCaller(false)};
 $('#undoBtn').onclick=()=>{S.drawn.pop();S.show=false;save();renderCaller(false)};
@@ -292,7 +296,7 @@ $('#setupForm').onsubmit=e=>{e.preventDefault();const f=e.target;
   if(S.drawn.length&&S.drawn.length<P.length&&!$('#warn').dataset.ok){$('#warn').textContent='Runden pågår. Trykk «Start ny runde» igjen for å forkaste trekkene.';$('#warn').dataset.ok=1;return}
   $('#warn').textContent='';delete $('#warn').dataset.ok;
   newRound({code,lv:+f.lv.value,ops:f.ops.value,mx:f.mx.value==='1',n});view('trekk');};
-document.addEventListener('keydown',e=>{if(/INPUT|SELECT|BUTTON|TEXTAREA/.test(e.target.tagName)||$('#trekk').hidden)return;
+document.addEventListener('keydown',e=>{if(M.open)return;if(e.key.toLowerCase()==='m'&&!/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)&&!$('#trekk').hidden){openM();return}if(/INPUT|SELECT|BUTTON|TEXTAREA/.test(e.target.tagName)||$('#trekk').hidden)return;
   if(e.key===' '||e.key==='Enter'){e.preventDefault();draw()}else if(e.key.toLowerCase()==='s'&&S.drawn.length){S.show=!S.show;save();renderCaller(false)}});
 let saved=null;try{saved=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(saved&&saved.order){S=saved;P=pool();if(S.order.length!==P.length){newRound(S)}else renderAll()}
