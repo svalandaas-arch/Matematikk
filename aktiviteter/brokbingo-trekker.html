@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Brøkbingo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: lekent klasserom, tydelig nok for prosjektor bakerst i rommet
+   IDEA: en bingohall – trekkekule, masterbrett for den som roper, utskrivbare brett
+   PICTURE: stor rød bingokule med dagens brøkoppgave
+   COLOUR and TYPE: tomatrød kule, dyp plomme, gul markør; Baloo 2 for tall, Nunito for tekst
+   LAYOUT: kule + kontroller øverst, masterbrett ved siden av, historikk og brett under */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1a1222);--ink:light-dark(#2b1a3f,#f3ecfa);--soft:light-dark(#f4eff8,#271c33);--line:light-dark(#ddd2e6,#3e3050);--red:#e63b2e;--plum:light-dark(#2b1a3f,#3a2852);--yel:#ffd23f;--mut:light-dark(#6c5d7a,#b6a8c4)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+h1,h2,.num{font-family:"Baloo 2",Nunito,sans-serif;line-height:1.05}
+h2{font-size:26px;margin:0 0 12px}
+button,select,input{font:inherit;font-size:16px;min-height:44px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);padding:6px 14px}
+button{cursor:pointer;font-weight:800}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+.f{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1;margin:0 .08em}
+.f>span{padding:0 .12em}.f>span+span{border-top:.07em solid currentColor;padding-top:.06em;margin-top:.04em}
+.mx{display:inline-flex;align-items:center;gap:.06em}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--plum);color:#fff;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+header h1{margin:0;font-size:clamp(30px,5vw,46px)}
+header h1 b{color:var(--yel)}
+.back{color:#fff;opacity:.8;font-size:14px;font-weight:700;text-decoration:none;display:inline-block;margin-bottom:4px}.back:hover{opacity:1;text-decoration:underline}
+nav{display:flex;gap:8px;flex-wrap:wrap}
+nav button{background:transparent;color:#fff;border-color:#ffffff55}
+nav button[aria-selected=true]{background:var(--yel);color:#2b1a3f;border-color:var(--yel)}
+</style>
+<header class="band">
+  <div><a class="back" href="../#aktiviteter/brokbingo-trekker">← Tilbake til mattesiden</a>
+  <h1>Brøk<b>bingo</b></h1></div>
+  <nav role="tablist">
+    <button role="tab" data-v="trekk" aria-selected="true">Trekk</button>
+    <button role="tab" data-v="brett" aria-selected="false">Bingobrett</button>
+    <button role="tab" data-v="oppsett" aria-selected="false">Ny runde</button>
+  </nav>
+</header>
+
+<style>
+.view[hidden]{display:none}
+.stage{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}
+@media(max-width:860px){.stage{grid-template-columns:minmax(0,1fr)}}
+.ballwrap{display:flex;flex-direction:column;align-items:center;gap:18px}
+.ball{width:min(100%,520px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;position:relative;
+  background:radial-gradient(circle at 32% 28%,#ff8a7c 0,#e63b2e 38%,#a81f16 100%);box-shadow:0 24px 40px -18px #a81f1699, inset -18px -24px 40px #0003}
+.ball::after{content:"";position:absolute;left:18%;top:12%;width:26%;height:16%;border-radius:50%;background:#fff6;filter:blur(6px)}
+.face{width:74%;aspect-ratio:1;border-radius:50%;background:#fff;color:#2b1a3f;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;box-shadow:inset 0 -6px 14px #0002;padding:4%}
+.face .no{font:700 clamp(14px,2.4vw,18px) Nunito,sans-serif;color:#8a7898}
+.task{font:800 clamp(32px,6.4vw,62px)/1 "Baloo 2",sans-serif;display:flex;align-items:center;gap:.18em;flex-wrap:wrap;justify-content:center}
+.op{color:var(--red)}
+.ans{font:800 clamp(28px,5vw,48px)/1 "Baloo 2",sans-serif;color:var(--red);min-height:1.9em;display:flex;align-items:center;gap:.2em;margin-top:6px}
+.ans.hid{color:#c8bcd3}
+.pop{animation:pop .45s cubic-bezier(.3,1.6,.5,1)}
+@keyframes pop{from{transform:scale(.6) rotate(-12deg);opacity:.2}}
+.ctrls{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.big{background:var(--red);border-color:var(--red);color:#fff;font-size:20px;padding:10px 28px}
+.hint{color:var(--mut);font-size:14px;text-align:center;margin:0}
+.master{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.master div{background:var(--soft);border:2px solid var(--line);border-radius:12px;aspect-ratio:1;display:grid;place-items:center;font:700 clamp(15px,2vw,22px) "Baloo 2",sans-serif;position:relative;color:var(--mut)}
+.master div.on{background:var(--yel);border-color:#e0b300;color:#2b1a3f}
+.master div.last{outline:3px solid var(--red);outline-offset:1px}
+.master i{position:absolute;top:2px;right:6px;font:600 11px Nunito,sans-serif;font-style:normal}
+.meta{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px;color:var(--mut)}
+.meta b{color:var(--ink)}
+</style>
+<main>
+<section class="view band" id="trekk">
+  <div class="stage">
+    <div class="ballwrap">
+      <div class="ball"><div class="face" id="face"></div></div>
+      <div class="ctrls">
+        <button class="big" id="drawBtn">Trekk neste</button>
+        <button id="showBtn">Vis svar</button>
+        <button id="undoBtn">Angre</button>
+      </div>
+      <p class="hint">Mellomrom = trekk neste · S = vis/skjul svar</p>
+    </div>
+    <div>
+      <div class="meta"><span>Trukket <b id="cnt">0</b> av <b id="tot">0</b></span><span>Rundekode <b id="codeShow"></b></span></div>
+      <h2>Svarene som er trukket</h2>
+      <div class="master" id="master"></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);border-top:2px solid var(--line)}
+@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
+ol.hist{list-style:none;margin:0;padding:0;max-height:440px;overflow:auto;border:2px solid var(--line);border-radius:14px}
+ol.hist li{display:flex;align-items:center;gap:12px;padding:8px 14px;border-bottom:1px solid var(--line);font:600 22px "Baloo 2",sans-serif}
+ol.hist li:last-child{border:0}
+ol.hist .n{font:700 13px Nunito,sans-serif;color:var(--mut);width:2.4em}
+ol.hist .eq{color:var(--red);margin-left:auto}
+.empty{color:var(--mut);padding:16px}
+.chk{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.chk input{width:7em}
+.verdict{font:800 22px "Baloo 2",sans-serif;margin:10px 0 0}
+.verdict.yes{color:var(--red)}
+</style>
+<section class="view band two" id="trekk2" style="padding-top:28px">
+  <div>
+    <h2>Oppgavene i rekkefølge</h2>
+    <ol class="hist" id="hist"></ol>
+  </div>
+  <div>
+    <h2>Sjekk et brett</h2>
+    <form class="chk" id="chkForm">
+      <label for="chkNo">Brett nr.</label>
+      <input id="chkNo" type="number" min="1" value="1" inputmode="numeric">
+      <button>Sjekk</button>
+    </form>
+    <div id="chkOut"></div>
+  </div>
+</section>
+
+<style>
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:24px}
+.card{border:3px solid var(--plum);border-radius:18px;padding:14px;background:#fff;color:#2b1a3f;break-inside:avoid;page-break-inside:avoid}
+.card .top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+.card .top b{font:800 26px "Baloo 2",sans-serif;color:var(--red)}
+.card .top span{font-size:13px;color:#6c5d7a}
+.grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+.grid div{border:2px solid #2b1a3f;border-radius:8px;aspect-ratio:1;display:grid;place-items:center;font:700 clamp(16px,2.2vw,22px) "Baloo 2",sans-serif}
+.grid .hd{border:0;background:#2b1a3f;color:#fff;aspect-ratio:auto;padding:4px 0;font-size:20px}
+.grid .free{background:var(--yel);font-size:13px;font-family:Nunito,sans-serif;font-weight:800}
+.grid .hit{background:#ffd23f;position:relative}
+.grid .hit::after{content:"";position:absolute;inset:12%;border:3px solid var(--red);border-radius:50%}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:18px}
+.note{color:var(--mut);font-size:14px;margin:0 0 18px;max-width:70ch}
+@media print{
+  header,nav,.bar,.note,#trekk,#trekk2,#oppsett{display:none!important}
+  #brett{display:block!important;padding:0}
+  body{background:#fff}
+  .cards{grid-template-columns:1fr 1fr;gap:10mm}
+  .card{border-width:2px}
+}
+</style>
+<section class="view band" id="brett" hidden>
+  <div class="bar">
+    <h2 style="margin:0">Bingobrett</h2>
+    <span id="cardInfo" style="color:var(--mut)"></span>
+    <button id="printBtn" type="button">Skriv ut brettene</button>
+  </div>
+  <p class="note">Trykk «Skriv ut brettene» eller Ctrl+P (Cmd+P på Mac) mens denne fanen er åpen – bare brettene kommer med på utskriften, to per side. Brettene hører til rundekoden; lager du en ny runde, må du skrive ut nye brett.</p>
+  <div class="cards" id="cards"></div>
+</section>
+
+<style>
+.setup{max-width:720px;display:grid;gap:18px}
+fieldset{border:2px solid var(--line);border-radius:16px;padding:14px 18px;margin:0}
+legend{font-weight:800;padding:0 6px}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opts label{display:flex;align-items:center;gap:8px;min-height:44px;padding:6px 14px;border:2px solid var(--line);border-radius:12px;cursor:pointer}
+.opts label:has(input:checked){border-color:var(--red);background:var(--soft)}
+.opts input{accent-color:var(--red);width:18px;height:18px;min-height:0}
+.row{display:flex;flex-wrap:wrap;gap:16px;align-items:center}
+.row input{width:8em}
+.warn{color:var(--red);font-weight:700;min-height:1.5em;margin:0}
+</style>
+<section class="view band" id="oppsett" hidden>
+  <form class="setup" id="setupForm">
+    <h2>Ny runde</h2>
+    <fieldset><legend>Regneart</legend><div class="opts">
+      <label><input type="radio" name="ops" value="m"> Bare ganging</label>
+      <label><input type="radio" name="ops" value="d"> Bare deling</label>
+      <label><input type="radio" name="ops" value="md" checked> Begge</label>
+    </div></fieldset>
+    <fieldset><legend>Vanskelighetsgrad (største tall i oppgavene)</legend><div class="opts">
+      <label><input type="radio" name="lv" value="1"> Lett – opp til 6</label>
+      <label><input type="radio" name="lv" value="2" checked> Middels – opp til 9</label>
+      <label><input type="radio" name="lv" value="3"> Vanskelig – opp til 12</label>
+    </div></fieldset>
+    <fieldset><legend>Svar som er større enn 1</legend><div class="opts">
+      <label><input type="radio" name="mx" value="0" checked> Uekte brøk (7/4)</label>
+      <label><input type="radio" name="mx" value="1"> Blandet tall (1 3/4)</label>
+    </div></fieldset>
+    <div class="row">
+      <label for="nCards">Antall brett</label><input id="nCards" type="number" min="1" max="60" value="30" inputmode="numeric">
+      <label for="code">Rundekode</label><input id="code" type="number" min="1" max="99999" inputmode="numeric">
+      <button type="button" id="rndCode">Ny kode</button>
+    </div>
+    <p class="hint" style="text-align:left">Samme kode og innstillinger gir alltid de samme brettene, så du kan skrive dem ut på nytt senere.</p>
+    <p class="warn" id="warn"></p>
+    <div><button class="big">Start ny runde</button></div>
+  </form>
+</section>
+</main>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const gcd=(a,b)=>b?gcd(b,a%b):a;
+const LV={1:6,2:9,3:12}, POOL=36, KEY='brokbingo-v1';
+const rng=seed=>{let t=seed>>>0;return()=>{t+=0x6D2B79F5;let r=Math.imul(t^t>>>15,1|t);r^=r+Math.imul(r^r>>>7,61|r);return((r^r>>>14)>>>0)/4294967296}};
+const shuffle=(a,r)=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const cache={};
+function buckets(n){
+  if(cache[n])return cache[n];
+  const B={},fr=[];
+  for(let b=1;b<=n;b++)for(let a=1;a<=n;a++)if(gcd(a,b)===1&&a!==b)fr.push([a,b]);
+  const add=(p,q,op,t)=>{const g=gcd(p,q);p/=g;q/=g;if(p===q||q>12||p>30||p>3*q)return;const k=p+'/'+q;(B[k]||(B[k]={k,p,q,m:[],d:[]}))[op].push(t)};
+  for(const[a,b]of fr)for(const[c,d]of fr){if(b===1&&d===1)continue;add(a*c,b*d,'m',[a,b,c,d]);add(a*d,b*c,'d',[a,b,c,d])}
+  return cache[n]=B;
+}
+let S;
+function pool(){
+  const B=buckets(LV[S.lv]),ops=S.ops.split('');
+  let c=Object.values(B).filter(x=>ops.every(o=>x[o].length>=2)).sort((x,y)=>x.k<y.k?-1:1);
+  c=shuffle(c,rng(S.code*7+S.lv*131+S.ops.length)).slice(0,POOL);
+  return c.sort((x,y)=>x.p/x.q-y.p/y.q);
+}
+let P=[];
+const fr=(p,q)=>q===1?`<span>${p}</span>`:`<span class="f"><span>${p}</span><span>${q}</span></span>`;
+const fmt=(p,q)=>{if(S.mx&&q>1&&p>q){return `<span class="mx"><span>${Math.floor(p/q)}</span>${fr(p%q,q)}</span>`}return fr(p,q)};
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function newRound(o){
+  S={code:o.code,lv:o.lv,ops:o.ops,mx:o.mx,n:o.n,drawn:[],show:false};
+  P=pool();
+  S.order=shuffle(P.map((_,i)=>i),Math.random);
+  save();renderAll();
+}
+function draw(){
+  if(S.drawn.length>=P.length)return;
+  const x=P[S.order[S.drawn.length]];
+  const ops=S.ops.split('').filter(o=>x[o].length);
+  const op=ops[Math.floor(Math.random()*ops.length)];
+  const t=x[op][Math.floor(Math.random()*x[op].length)];
+  S.drawn.push({k:x.k,op,t});S.show=false;save();renderCaller(true);
+}
+function taskHTML(d){const[a,b,c,e]=d.t;return `${fr(a,b)}<span class="op">${d.op==='m'?'·':':'}</span>${fr(c,e)}`}
+function renderCaller(anim){
+  const n=S.drawn.length,cur=S.drawn[n-1],face=$('#face');
+  if(!cur){face.innerHTML=`<div class="no">Klar!</div><div class="task" style="font-size:clamp(26px,4.4vw,40px)">Trykk «Trekk neste»</div>`}
+  else{const x=P.find(p=>p.k===cur.k);
+    face.innerHTML=`<div class="no">Trekk ${n}</div><div class="task">${taskHTML(cur)}</div><div class="ans ${S.show?'':'hid'}">= ${S.show?fmt(x.p,x.q):'?'}</div>`;}
+  if(anim){face.classList.remove('pop');void face.offsetWidth;face.classList.add('pop')}
+  $('#cnt').textContent=n;$('#tot').textContent=P.length;$('#codeShow').textContent=S.code;
+  $('#drawBtn').textContent=n>=P.length?'Alle er trukket':'Trekk neste';$('#drawBtn').disabled=n>=P.length;
+  $('#showBtn').textContent=S.show?'Skjul svar':'Vis svar';$('#showBtn').disabled=!cur;$('#undoBtn').disabled=!cur;
+  const idx={};S.drawn.forEach((d,i)=>idx[d.k]=i+1);
+  $('#master').innerHTML=P.map(x=>`<div class="${idx[x.k]?'on':''} ${cur&&cur.k===x.k?'last':''}">${idx[x.k]?`<i>${idx[x.k]}</i>`:''}${fmt(x.p,x.q)}</div>`).join('');
+  $('#hist').innerHTML=n?S.drawn.map((d,i)=>{const x=P.find(p=>p.k===d.k);return `<li><span class="n">#${i+1}</span>${taskHTML(d)}<span class="eq">= ${fmt(x.p,x.q)}</span></li>`}).reverse().join(''):'<li class="empty">Ingen trekk ennå.</li>';
+  if($('#chkOut').innerHTML)check();
+}
+function card(i){
+  const idx=shuffle(P.map((_,j)=>j),rng(S.code*1009+i*7919+S.lv*17+S.ops.length)).slice(0,24);
+  idx.splice(12,0,-1);return idx;
+}
+function cardHTML(i,marks){
+  const c=card(i),on=new Set(S.drawn.map(d=>d.k));
+  const cells=c.map(j=>j<0?'<div class="free">GRATIS</div>':`<div class="${marks&&on.has(P[j].k)?'hit':''}">${fmt(P[j].p,P[j].q)}</div>`).join('');
+  return `<div class="card"><div class="top"><b>Brett ${i}</b><span>Brøkbingo · kode ${S.code}</span></div><div class="grid">${'BINGO'.split('').map(l=>`<div class="hd">${l}</div>`).join('')}${cells}</div></div>`;
+}
+function check(){
+  const i=Math.max(1,Math.min(+$('#chkNo').value||1,999)),c=card(i),on=new Set(S.drawn.map(d=>d.k));
+  const hit=c.map(j=>j<0||on.has(P[j].k));
+  const L=[];for(let r=0;r<5;r++){L.push([0,1,2,3,4].map(k=>r*5+k));L.push([0,1,2,3,4].map(k=>k*5+r))}
+  L.push([0,6,12,18,24],[4,8,12,16,20]);
+  const full=L.filter(l=>l.every(k=>hit[k])).length,all=hit.every(Boolean);
+  $('#chkOut').innerHTML=cardHTML(i,true)+`<p class="verdict ${full?'yes':''}">${all?'Fullt brett! 🎉':full?`BINGO – ${full} ${full>1?'rekker':'rekke'}`:'Ingen bingo ennå'}</p>`;
+}
+function renderCards(){
+  $('#cards').innerHTML=Array.from({length:S.n},(_,i)=>cardHTML(i+1,false)).join('');
+  $('#cardInfo').textContent=`${S.n} brett · ${P.length} mulige svar · kode ${S.code}`;
+}
+function renderAll(){renderCaller(false);renderCards();$('#chkNo').max=S.n;
+  const f=$('#setupForm');f.ops.value=S.ops;f.lv.value=S.lv;f.mx.value=S.mx?'1':'0';$('#nCards').value=S.n;$('#code').value=S.code;}
+function view(v){document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));
+  $('#trekk').hidden=$('#trekk2').hidden=v!=='trekk';$('#brett').hidden=v!=='brett';$('#oppsett').hidden=v!=='oppsett';}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>view(b.dataset.v));
+$('#drawBtn').onclick=draw;
+$('#printBtn').onclick=()=>{try{window.print()}catch(e){}};
+$('#showBtn').onclick=()=>{S.show=!S.show;save();renderCaller(false)};
+$('#undoBtn').onclick=()=>{S.drawn.pop();S.show=false;save();renderCaller(false)};
+$('#chkForm').onsubmit=e=>{e.preventDefault();check()};
+$('#rndCode').onclick=()=>{$('#code').value=1+Math.floor(Math.random()*9999)};
+$('#setupForm').onsubmit=e=>{e.preventDefault();const f=e.target;
+  const n=Math.max(1,Math.min(60,+$('#nCards').value||30)),code=Math.max(1,Math.min(99999,+$('#code').value||1));
+  if(S.drawn.length&&S.drawn.length<P.length&&!$('#warn').dataset.ok){$('#warn').textContent='Runden pågår. Trykk «Start ny runde» igjen for å forkaste trekkene.';$('#warn').dataset.ok=1;return}
+  $('#warn').textContent='';delete $('#warn').dataset.ok;
+  newRound({code,lv:+f.lv.value,ops:f.ops.value,mx:f.mx.value==='1',n});view('trekk');};
+document.addEventListener('keydown',e=>{if(/INPUT|SELECT|BUTTON|TEXTAREA/.test(e.target.tagName)||$('#trekk').hidden)return;
+  if(e.key===' '||e.key==='Enter'){e.preventDefault();draw()}else if(e.key.toLowerCase()==='s'&&S.drawn.length){S.show=!S.show;save();renderCaller(false)}});
+let saved=null;try{saved=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(saved&&saved.order){S=saved;P=pool();if(S.order.length!==P.length){newRound(S)}else renderAll()}
+else newRound({code:1+Math.floor(Math.random()*9999),lv:2,ops:'md',mx:false,n:30});
+}
+</script>
+</body>
+</html>
