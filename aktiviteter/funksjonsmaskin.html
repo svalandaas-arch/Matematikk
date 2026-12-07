@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Funksjonsmaskin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday classroom, calm and modern, readable from the back row
+   IDEA a sleek flat device on a conveyor: number tokens slide in, the screen shows the rule, tokens slide out
+   PICTURE the machine and its belt, large, with each step on its own tile that can be hidden
+   COLOUR white ground, ultramarine machine, yellow tokens, coral for anything hidden
+   TYPE Outfit for numbers and titles + Inter for text
+   LAYOUT laptop: machine, hide bar and tokens left, value table right; graph and rule below. phone: stacked */
+:root{color-scheme:light;--bg:#fff;--ink:#12141c;--muted:#5b6175;--line:#e4e7ef;--soft:#f3f4f8;--card:#fff;--hl:#fff3c4;--blue:#2f55ff;--yel:#ffcf33;--coral:#ff5b4f}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0d0f17;--ink:#eef0f7;--muted:#a3a9bd;--line:#262b3a;--soft:#171b27;--card:#131722;--hl:#3b3313;--blue:#3d61ff}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0d0f17;--ink:#eef0f7;--muted:#a3a9bd;--line:#262b3a;--soft:#171b27;--card:#131722;--hl:#3b3313;--blue:#3d61ff}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Outfit,Inter,sans-serif;font-weight:600;line-height:1.05;letter-spacing:-.02em;margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-off" viewBox="0 0 24 24"><path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6A17 17 0 0 0 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-wait" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-full" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+  <symbol id="i-shuf" viewBox="0 0 24 24"><path d="M3 6h3.5c2 0 3.2 1 4.2 2.6l2.6 4.8c1 1.6 2.2 2.6 4.2 2.6H21M3 18h3.5c1.4 0 2.4-.5 3.2-1.3M14.3 7.3c.8-.8 1.8-1.3 3.2-1.3H21M18 3l3 3-3 3M18 15l3 3-3 3"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></symbol>
+  <symbol id="i-bin" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
+  <symbol id="i-sort" viewBox="0 0 24 24"><path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+</svg>
+
+<style>
+.head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px;margin-bottom:18px}
+.head h1{font-size:clamp(32px,4vw,48px)}
+.back{display:inline-block;margin-bottom:8px;font-size:14px;font-weight:600;color:var(--muted);text-decoration:none}
+.back:hover{color:var(--blue)}
+.head p{margin:6px 0 0;color:var(--muted);font-size:17px}
+.grid{display:grid;grid-template-columns:minmax(0,1.85fr) minmax(0,1fr);gap:24px}
+.stagecard{background:var(--soft);border-radius:28px;padding:clamp(14px,2vw,26px)}
+#m{display:block;width:100%;height:auto}
+#m .tt{font-family:Outfit,sans-serif;font-weight:600;text-anchor:middle;dominant-baseline:central;fill:#1d1600}
+#m .tok{fill:var(--yel);stroke:#e2ae00;stroke-width:3}
+#m .trk{fill:var(--line)}
+#m .belt{stroke:var(--muted);stroke-width:4;stroke-dasharray:3 21;stroke-linecap:round;opacity:.5}
+#m .chev{fill:none;stroke:var(--muted);stroke-width:4;stroke-linecap:round;stroke-linejoin:round;opacity:.45}
+#m .body{fill:var(--blue)}
+#m .slot{fill:#0e1230}
+#m .scr{fill:#0e1230}
+#m .fname{font:500 24px Outfit,sans-serif;fill:#fff;opacity:.75}
+#m .pill{fill:#fff;opacity:.16}
+#m .fx{font-family:Outfit,sans-serif;font-weight:500;fill:#fff;text-anchor:middle;dominant-baseline:central}
+#m .lab{font:600 24px Inter,sans-serif;fill:var(--muted);text-anchor:middle}
+#m .led{fill:#fff;opacity:.35}
+#m .win{cursor:pointer}
+#m .win rect{fill:#1c2350;transition:fill .15s}
+#m .win:hover rect{fill:#26306a}
+#m .win text{font-family:Outfit,sans-serif;font-weight:600;fill:#fff;text-anchor:middle;dominant-baseline:central}
+#m .win.h rect{fill:#1c2350;stroke:var(--coral);stroke-width:3;stroke-dasharray:10 8}
+#m .win.h text{fill:var(--coral)}
+#m .ar{font:500 30px Outfit,sans-serif;fill:#fff;opacity:.6;text-anchor:middle;dominant-baseline:central}
+#m.run #belt{animation:belt .5s linear infinite}
+#m.run #scrc{animation:pulse .45s ease-in-out infinite alternate}
+#m.run .led{fill:var(--yel);opacity:1;animation:blink .3s steps(2) infinite}
+@keyframes belt{to{stroke-dashoffset:-24}}
+@keyframes pulse{to{opacity:.5}}
+@keyframes blink{50%{opacity:.3}}
+#boutW{cursor:pointer}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:6px}
+.tog{display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:0 18px;border-radius:999px;border:2px solid var(--line);background:var(--card);font-weight:600;font-size:16px;white-space:nowrap;transition:background .15s,border-color .15s}
+.tog:hover{border-color:var(--muted)}
+.tog[aria-pressed=true]{background:var(--coral);border-color:var(--coral);color:#fff}
+.hint{color:var(--muted);font-size:14px}
+.lbl{margin:22px 0 10px;font-weight:600;font-size:15px;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:10px}
+.chip{width:54px;height:54px;border-radius:50%;border:0;background:var(--yel);color:#1d1600;font:600 23px Outfit,sans-serif;box-shadow:inset 0 -4px 0 rgba(0,0,0,.12);transition:transform .1s}
+.chip:hover{transform:translateY(-2px)}
+.chip:active{transform:translateY(1px)}
+.own{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:16px}
+.own input{width:8.5em;height:50px;padding:0 16px;border-radius:999px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:500 21px Outfit,sans-serif}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 20px;border-radius:999px;border:2px solid transparent;font-weight:600;font-size:16px;white-space:nowrap}
+.pri{background:var(--blue);color:#fff}
+.sec{background:var(--card);border-color:var(--line)}
+.sec:hover{border-color:var(--muted)}
+.warn{background:var(--coral);color:#fff}
+#msg{min-height:1.4em;margin:16px 0 0;font:500 24px Outfit,sans-serif}
+.card{background:var(--card);border:1px solid var(--line);border-radius:28px;padding:22px;display:flex;flex-direction:column;box-shadow:0 1px 2px rgba(16,20,40,.04),0 8px 24px rgba(16,20,40,.05)}
+.ch{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
+.ch h2,.card h2{font-size:26px}
+.ib{display:flex;gap:6px}
+.ib button{width:44px;height:44px;display:grid;place-items:center;border-radius:12px;border:0;background:var(--soft)}
+.ib button:hover{background:var(--line)}
+.ib button[aria-pressed=true]{background:var(--blue);color:#fff}
+.ib button:disabled{opacity:.4;cursor:default}
+.tw{flex:1;position:relative;min-height:240px}
+.tw>div{position:absolute;inset:0;overflow:auto}
+table{width:100%;border-collapse:separate;border-spacing:0 4px;font-variant-numeric:tabular-nums}
+th{position:sticky;top:0;background:var(--card);font-size:14px;font-weight:600;color:var(--muted);text-align:right;padding:4px 1.4em 6px 8px}
+td{font:500 30px Outfit,sans-serif;text-align:right;padding:4px 1em 4px 8px;background:var(--soft);white-space:nowrap}
+td:first-child{border-radius:14px 0 0 14px}
+td:last-child{border-radius:0 14px 14px 0}
+tr.new td{background:var(--hl)}
+td.empty{font:15px Inter,sans-serif;text-align:left;color:var(--muted);white-space:normal;background:none}
+.q{width:44px;height:44px;border-radius:50%;border:2px dashed var(--coral);background:transparent;color:var(--coral);font:600 22px Outfit,sans-serif}
+.note{font-size:14px;color:var(--muted);margin:10px 0 0}
+@media (max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}.tw>div{position:static;max-height:380px}.tw{min-height:0}}
+@media (max-width:600px){.chip{width:48px;height:48px;font-size:20px}#msg{font-size:20px}td{font-size:26px}.hint{width:100%}}
+</style>
+<section class="band">
+  <div class="head">
+    <div>
+      <a class="back" href="../#aktiviteter/funksjonsmaskin">← Tilbake til mattesiden</a>
+      <h1>Funksjonsmaskin</h1>
+      <p>Et tall går inn, maskinen bruker regelen, og et nytt tall kommer ut.</p>
+    </div>
+    <button class="btn sec" id="fs" type="button"><svg class="ic"><use href="#i-full"/></svg><span>Fullskjerm</span></button>
+  </div>
+  <div class="grid">
+    <div class="stagecard">
+      <svg id="m" viewBox="0 0 1000 370" role="img" aria-label="Funksjonsmaskin. Tall går inn til venstre og kommer ut til høyre.">
+        <ellipse cx="500" cy="344" rx="250" ry="10" fill="#000" opacity=".08"/>
+        <rect x="30" y="296" width="940" height="12" rx="6" class="trk"/>
+        <line id="belt" x1="44" x2="956" y1="302" y2="302" class="belt"/>
+        <path d="M214 236 l14 14 -14 14 M240 236 l14 14 -14 14" class="chev"/>
+        <path d="M744 236 l14 14 -14 14 M770 236 l14 14 -14 14" class="chev"/>
+        <g transform="translate(130,248)"><g id="bin"><circle r="48" class="tok"/><text id="tin" class="tt" y="2" font-size="44">5</text></g></g>
+        <g transform="translate(870,248)" id="boutW"><g id="bout"><circle r="48" class="tok"/><text id="tout" class="tt" y="2" font-size="44">13</text></g></g>
+        <rect x="300" y="44" width="400" height="286" rx="40" class="body"/>
+        <rect x="291" y="196" width="18" height="104" rx="9" class="slot"/>
+        <rect x="691" y="196" width="18" height="104" rx="9" class="slot"/>
+        <text x="336" y="76" class="fname">f(x)</text>
+        <circle class="led" cx="664" cy="70" r="8"/>
+        <rect x="330" y="96" width="340" height="152" rx="24" class="scr"/>
+        <g id="scrc"><g class="win" data-k="0"><rect x="346" y="114" width="144" height="116" rx="16"/><text x="418" y="172" font-size="56">· 2</text></g><text x="500" y="172" class="ar">→</text><g class="win" data-k="1"><rect x="510" y="114" width="144" height="116" rx="16"/><text x="582" y="172" font-size="56">+ 3</text></g></g>
+        <rect x="330" y="262" width="340" height="50" rx="25" class="pill"/>
+        <text id="fx" x="500" y="287" class="fx" font-size="30">y = 2x + 3</text>
+        <text x="130" y="350" class="lab">Inn</text>
+        <text x="870" y="350" class="lab">Ut</text>
+      </svg>
+      <div class="bar">
+        <button type="button" class="tog" id="hideAll" aria-pressed="false"><svg class="ic"><use href="#i-off"/></svg>Skjul regelen</button>
+        <button type="button" class="tog" id="waitT" aria-pressed="false"><svg class="ic"><use href="#i-wait"/></svg>Vent med svaret</button>
+        <span class="hint">Trykk på et steg på skjermen for å skjule bare det steget.</span>
+      </div>
+      <p class="lbl">Send et tall inn i maskinen</p>
+      <div class="chips" id="chips"></div>
+      <form class="own" id="f" autocomplete="off">
+        <input id="num" inputmode="decimal" placeholder="Eget tall" aria-label="Eget tall">
+        <button class="btn pri" type="submit">Send inn</button>
+        <button class="btn sec" type="button" id="next"><svg class="ic"><use href="#i-next"/></svg>Neste tall</button>
+        <button class="btn sec" type="button" id="rnd"><svg class="ic"><use href="#i-shuf"/></svg>Tilfeldig tall</button>
+        <button class="btn warn" type="button" id="showAns" hidden>Vis svaret</button>
+        <button class="btn warn" type="button" id="rev2" hidden><svg class="ic"><use href="#i-eye"/></svg>Vis regelen</button>
+      </form>
+      <p id="msg" aria-live="polite">5 inn gir 13 ut.</p>
+    </div>
+    <aside class="card">
+      <div class="ch">
+        <h2>Verditabell</h2>
+        <div class="ib">
+          <button type="button" id="sort" aria-pressed="false" title="Sorter etter x" aria-label="Sorter etter x"><svg class="ic"><use href="#i-sort"/></svg></button>
+          <button type="button" id="undo" title="Angre siste" aria-label="Angre siste"><svg class="ic"><use href="#i-undo"/></svg></button>
+          <button type="button" id="clear" title="Tøm tabellen" aria-label="Tøm tabellen"><svg class="ic"><use href="#i-bin"/></svg></button>
+        </div>
+      </div>
+      <div class="tw"><div><table><thead><tr><th scope="col">x (inn)</th><th scope="col">y (ut)</th></tr></thead><tbody id="tb"></tbody></table></div></div>
+      <p class="note" id="ex">Tabellen starter med et eksempel. Trykk på søppelbøtta for å begynne på nytt.</p>
+    </aside>
+  </div>
+</section>
+
+<style>
+.lower{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px;align-items:start;padding-top:0}
+.fig{position:relative;min-height:380px;margin-top:8px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+#g text{font:14px Inter,sans-serif;fill:var(--muted);paint-order:stroke;stroke:var(--card);stroke-width:4px}
+#g .gl{stroke:var(--line);stroke-width:1}
+#g .ax{stroke:var(--ink);stroke-width:2}
+#g .cv{fill:none;stroke:var(--blue);stroke-width:3.5;stroke-linejoin:round}
+#g .pt{fill:var(--yel);stroke:#a87e00;stroke-width:2.5}
+#g .pl{font:600 16px Outfit,sans-serif;fill:var(--ink)}
+#g .an{font:600 17px Outfit,sans-serif;fill:var(--ink)}
+.intro{margin:6px 0 14px;color:var(--muted);font-size:15px}
+.presets{display:flex;flex-wrap:wrap;gap:8px}
+.presets button{min-height:44px;padding:0 16px;border-radius:999px;border:2px solid transparent;background:var(--soft);font:500 18px Outfit,sans-serif;white-space:nowrap}
+.presets button:hover{border-color:var(--line)}
+.presets button[aria-pressed=true]{border-color:var(--blue);color:var(--blue)}
+.step{display:grid;grid-template-columns:4.4em minmax(0,1fr);gap:8px 12px;align-items:center;margin-top:18px}
+.step>span{font-weight:600}
+.row{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+.seg{display:inline-flex;flex-wrap:wrap;gap:2px;padding:4px;border-radius:16px;background:var(--soft)}
+.seg button{min-width:46px;height:42px;padding:0 10px;border-radius:12px;border:0;background:transparent;font:500 21px Outfit,sans-serif}
+.seg button[aria-pressed=true]{background:var(--blue);color:#fff}
+.nb{display:inline-flex;align-items:center;gap:4px;padding:4px;border-radius:16px;background:var(--soft)}
+.nb button{width:42px;height:42px;border-radius:12px;border:0;background:var(--card);font:600 22px Outfit,sans-serif}
+.nb input{width:4.2em;height:42px;text-align:center;border:0;background:transparent;color:var(--ink);font:600 21px Outfit,sans-serif}
+.nb input:disabled,.nb button:disabled{opacity:.35}
+.eye{width:46px;height:46px;display:grid;place-items:center;border-radius:12px;border:2px solid var(--line);background:var(--card)}
+.eye:disabled{opacity:.35}
+.hid{padding:18px;border-radius:18px;border:2px dashed var(--coral)}
+.hid p{margin:0 0 12px}
+.hid .big{font:600 24px Outfit,sans-serif;color:var(--coral)}
+.rb{margin-top:20px;align-self:flex-start}
+@media (max-width:900px){.lower{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:600px){.step{grid-template-columns:minmax(0,1fr)}.fig{min-height:320px}}
+</style>
+<section class="band lower">
+  <div class="card">
+    <h2>Koordinatsystem</h2>
+    <p class="intro" id="gnote">Hvert par i verditabellen blir et punkt (x, y).</p>
+    <div class="fig"><svg id="g" aria-label="Koordinatsystem med punktene fra verditabellen"></svg></div>
+  </div>
+  <div class="card">
+    <h2>Regel</h2>
+    <p class="intro">Velg hva maskinen skal gjøre. Når du endrer regelen, tømmes verditabellen.</p>
+    <div id="shownRule">
+      <div class="presets" id="pre"></div>
+      <div class="step"><span>Steg 1</span><div class="row"><div class="seg" id="op0"></div><div class="nb"><button type="button" data-s="0" data-d="-1" aria-label="Mindre">−</button><input id="n0" inputmode="decimal" aria-label="Tall i steg 1"><button type="button" data-s="0" data-d="1" aria-label="Større">+</button></div><button type="button" class="eye" data-k="0" title="Skjul steg 1" aria-label="Skjul steg 1"><svg class="ic"><use href="#i-off"/></svg></button></div></div>
+      <div class="step"><span>Steg 2</span><div class="row"><div class="seg" id="op1"></div><div class="nb"><button type="button" data-s="1" data-d="-1" aria-label="Mindre">−</button><input id="n1" inputmode="decimal" aria-label="Tall i steg 2"><button type="button" data-s="1" data-d="1" aria-label="Større">+</button></div><button type="button" class="eye" data-k="1" title="Skjul steg 2" aria-label="Skjul steg 2"><svg class="ic"><use href="#i-off"/></svg></button></div></div>
+    </div>
+    <div id="hiddenRule" class="hid" hidden>
+      <p class="big" id="hidT">Regelen er skjult.</p>
+      <p>Elevene sender inn tall og prøver å finne ut hva maskinen gjør, ut fra verditabellen og punktene.</p>
+      <button class="btn warn" type="button" id="reveal"><svg class="ic"><use href="#i-eye"/></svg>Vis regelen</button>
+    </div>
+    <button class="btn sec rb" type="button" id="rrule"><svg class="ic"><use href="#i-shuf"/></svg>Ny tilfeldig, skjult regel</button>
+  </div>
+</section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const svg=$('m'),bin=$('bin'),bout=$('bout'),tin=$('tin'),tout=$('tout'),gs=$('g');
+const rm=matchMedia('(prefers-reduced-motion: reduce)').matches||!bin.animate;
+const KEY='funksjonsmaskin-v2';
+const OPS=[['+','+'],['-','−'],['*','·'],['/',':'],['sq','x²']];
+const PRE=[['+',4],['*',3],['*',2,'+',1],['*',3,'-',2],['-',1,'*',2],['/',2],['sq',0],['sq',0,'+',1]].map(a=>[{op:a[0],n:a[1]},a[2]?{op:a[2],n:a[3]}:null]);
+let S={steps:[{op:'*',n:2},{op:'+',n:3}],hide:[false,false],wait:false,sorted:false,example:true,rows:[{x:1,y:5,shown:true},{x:2,y:7,shown:true},{x:3,y:9,shown:true},{x:5,y:13,shown:true}],li:3};
+try{const t=JSON.parse(localStorage.getItem(KEY));if(t&&Array.isArray(t.steps)&&t.steps[0]&&Array.isArray(t.rows)&&Array.isArray(t.hide))S=t}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const fmt=v=>{if(!isFinite(v))return 'feil';const r=Math.round(v*1000)/1000+0;return r.toLocaleString('nb-NO',{maximumFractionDigits:3,useGrouping:false})};
+const parse=s=>{s=String(s).replace(/\s/g,'').replace(',','.').replace(/−/g,'-');return s===''||s==='-'?NaN:Number(s)};
+const ap=(st,v)=>st.op==='+'?v+st.n:st.op==='-'?v-st.n:st.op==='*'?v*st.n:st.op==='/'?v/st.n:v*v;
+const f=x=>S.steps.reduce((v,st)=>st?ap(st,v):v,x);
+const hid=i=>!!(S.steps[i]&&S.hide[i]);
+const anyH=()=>hid(0)||hid(1);
+const allH=()=>[0,1].every(i=>!S.steps[i]||S.hide[i]);
+const norm=st=>{let {op,n}=st;if(op==='+'&&n<0){op='-';n=-n}else if(op==='-'&&n<0){op='+';n=-n}return {op,n}};
+const lab=(st,i)=>{if(st.op==='sq')return i?'( )²':'x²';const {op,n}=norm(st);return {'+':'+','-':'−','*':'·','/':':'}[op]+' '+fmt(n)};
+const formula=()=>{let e='x',c=false;for(const st of S.steps){if(!st)continue;const {op,n}=norm(st),N=fmt(n);
+  if(op==='+'){e=e+' + '+N;c=true}
+  else if(op==='-'){e=e+' − '+N;c=true}
+  else if(op==='*'){e=(e==='x'||e==='x²')?(n===1?e:n===-1?'−'+e:N+e):c?N+'('+e+')':N+' · '+e;c=false}
+  else if(op==='/'){e=c?'('+e+') : '+N:e+' : '+N;c=false}
+  else{e=e==='x'?'x²':'('+e+')²';c=false}}
+  return 'y = '+e};
+const setBall=(el,t)=>{el.textContent=t;el.setAttribute('font-size',t.length<=2?44:t.length===3?38:t.length===4?32:t.length===5?27:22)};
+const msg=t=>{$('msg').textContent=t};
+$('chips').innerHTML=[-3,-2,-1,0,1,2,3,4,5,6,7,8,9,10].map(v=>`<button type="button" class="chip" data-v="${v}">${fmt(v)}</button>`).join('');
+const opBtns=i=>(i?[['none','Ingen']]:[]).concat(OPS.map(o=>i&&o[0]==='sq'?['sq','( )²']:o)).map(o=>`<button type="button" data-s="${i}" data-op="${o[0]}">${o[1]}</button>`).join('');
+$('op0').innerHTML=opBtns(0);$('op1').innerHTML=opBtns(1);
+$('pre').innerHTML=PRE.map((p,i)=>`<button type="button" data-p="${i}">${esc(p.filter(Boolean).map(lab).join(' '))}</button>`).join('');
+
+const win=(x,w,t,k,h)=>`<g class="win${h?' h':''}" data-k="${k}"><title>${h?'Trykk for å vise':'Trykk for å skjule'}</title><rect x="${x}" y="114" width="${w}" height="116" rx="16"/><text x="${x+w/2}" y="172" font-size="${t.length>5?38:t.length>4?46:56}">${esc(t)}</text></g>`;
+function rMachine(){
+  const st=S.steps;
+  let h;
+  if(allH())h=win(346,308,'?','all',true);
+  else if(!st[1])h=win(346,308,lab(st[0],0),0,false);
+  else h=win(346,144,hid(0)?'?':lab(st[0],0),0,hid(0))+'<text x="500" y="172" class="ar">→</text>'+win(510,144,hid(1)?'?':lab(st[1],1),1,hid(1));
+  $('scrc').innerHTML=h;
+  const fx=anyH()?'y = ?':formula();$('fx').textContent=fx;$('fx').setAttribute('font-size',fx.length>18?22:fx.length>14?26:30);
+}
+function rBalls(){
+  const r=S.rows[S.li];
+  if(!r){setBall(tin,'');bout.style.opacity=0;return}
+  setBall(tin,fmt(r.x));setBall(tout,r.shown?fmt(r.y):'?');bout.style.opacity=1;
+}
+function rTable(){
+  const tb=$('tb'),L=S.rows.length-1;
+  if(L<0)tb.innerHTML='<tr><td colspan="2" class="empty">Ingen tall ennå. Send inn et tall.</td></tr>';
+  else{const list=S.rows.map((r,i)=>Object.assign({i},r));if(S.sorted)list.sort((a,b)=>a.x-b.x);
+    tb.innerHTML=list.map(r=>`<tr class="${r.i===S.li?'new':''}"><td>${esc(fmt(r.x))}</td><td>${r.shown?esc(fmt(r.y)):`<button type="button" class="q" data-i="${r.i}" aria-label="Vis svaret">?</button>`}</td></tr>`).join('')}
+  $('sort').setAttribute('aria-pressed',S.sorted);$('undo').disabled=$('clear').disabled=L<0;$('ex').hidden=!S.example;
+  $('showAns').hidden=!S.rows.some(r=>!r.shown);$('rev2').hidden=!anyH();
+}
+function rRule(){
+  const h=anyH();
+  $('shownRule').hidden=h;$('hiddenRule').hidden=!h;
+  $('hidT').textContent=allH()?'Hele regelen er skjult.':`Steg ${hid(0)?1:2} er skjult.`;
+  $('hideAll').setAttribute('aria-pressed',allH());$('waitT').setAttribute('aria-pressed',S.wait);
+  [0,1].forEach(i=>{const st=S.steps[i],cur=st?st.op:'none';
+    document.querySelectorAll(`#op${i} button`).forEach(b=>b.setAttribute('aria-pressed',b.dataset.op===cur));
+    const inp=$('n'+i),off=!st||st.op==='sq';inp.disabled=off;
+    document.querySelectorAll(`.nb button[data-s="${i}"]`).forEach(b=>b.disabled=off);
+    document.querySelector(`.eye[data-k="${i}"]`).disabled=!st;
+    if(document.activeElement!==inp)inp.value=off?'':fmt(st.n)});
+  const k=JSON.stringify(S.steps);document.querySelectorAll('#pre button').forEach(b=>b.setAttribute('aria-pressed',JSON.stringify(PRE[b.dataset.p])===k));
+  $('gnote').textContent=h?'Regelen er skjult, så bare punktene vises. Ser elevene et mønster?':`Hvert par i verditabellen blir et punkt (x, y). Den blå streken er grafen til ${formula()}.`;
+}
+const draw=()=>{
+  const W=gs.clientWidth,H=gs.clientHeight;if(!W||!H)return;
+  const pts=S.rows.filter(r=>r.shown&&isFinite(r.y)),xs=pts.map(p=>p.x),ys=pts.map(p=>p.y);
+  let x0=Math.min(-1,...xs.map(v=>Math.floor(v)-1)),x1=Math.max(6,...xs.map(v=>Math.ceil(v)+1));
+  let y0=Math.min(-1,...ys.map(v=>Math.floor(v)-1)),y1=Math.max(6,...ys.map(v=>Math.ceil(v)+1));
+  x0=Math.min(x0,-(x1-x0)*.09);y0=Math.min(y0,-(y1-y0)*.08);x1=Math.max(x1,(x1-x0)*.06);y1=Math.max(y1,(y1-y0)*.07);
+  const m={l:10,r:26,t:26,b:10},X=v=>m.l+(v-x0)/(x1-x0)*(W-m.l-m.r),Y=v=>H-m.b-(v-y0)/(y1-y0)*(H-m.t-m.b);
+  const nice=(sp,n)=>{const raw=sp/n,p=10**Math.floor(Math.log10(raw)),q=raw/p;return (q<=1?1:q<=2?2:q<=5?5:10)*p};
+  const sx=nice(x1-x0,W<520?5:9),sy=nice(y1-y0,H<330?5:8),ox=X(0),oy=Y(0);
+  let h=`<defs><clipPath id="gc"><rect x="${m.l}" y="${m.t}" width="${W-m.l-m.r}" height="${H-m.t-m.b}"/></clipPath></defs>`,t='';
+  for(let v=Math.ceil(x0/sx)*sx;v<=x1;v+=sx){const p=X(v);h+=`<line class="gl" x1="${p}" x2="${p}" y1="${m.t}" y2="${H-m.b}"/>`;if(Math.abs(v)>1e-9&&p<W-m.r-8)t+=`<text x="${p}" y="${oy+20}" text-anchor="middle">${fmt(v)}</text>`}
+  for(let v=Math.ceil(y0/sy)*sy;v<=y1;v+=sy){const p=Y(v);h+=`<line class="gl" x1="${m.l}" x2="${W-m.r}" y1="${p}" y2="${p}"/>`;if(Math.abs(v)>1e-9&&p>m.t+8)t+=`<text x="${ox-8}" y="${p+5}" text-anchor="end">${fmt(v)}</text>`}
+  h+=`<line class="ax" x1="${m.l}" x2="${W-m.r+14}" y1="${oy}" y2="${oy}"/><line class="ax" x1="${ox}" x2="${ox}" y1="${H-m.b}" y2="${m.t-14}"/>`;
+  h+=`<path d="M${W-m.r+18} ${oy} l-11 -6 v12 Z M${ox} ${m.t-18} l-6 11 h12 Z" style="fill:var(--ink)"/>`;
+  t+=`<text x="${ox-8}" y="${oy+20}" text-anchor="end">0</text><text class="an" x="${W-m.r+8}" y="${oy-12}" text-anchor="end">x</text><text class="an" x="${ox+12}" y="${m.t-4}">y</text>`;
+  if(!anyH()){let d='',pen=false;for(let k=0;k<=300;k++){const v=x0+(x1-x0)*k/300,py=Y(f(v));if(!isFinite(py)||py<-2000||py>H+2000){pen=false;continue}d+=(pen?'L':'M')+X(v).toFixed(1)+' '+py.toFixed(1);pen=true}if(d)h+=`<path class="cv" clip-path="url(#gc)" d="${d}"/>`}
+  h+=t+pts.map(p=>`<circle class="pt" cx="${X(p.x)}" cy="${Y(p.y)}" r="8"/>`).join('');
+  const L=S.rows[S.li];
+  if(L&&L.shown&&isFinite(L.y)){const px=X(L.x),py=Y(L.y),dec=!Number.isInteger(L.x)||!Number.isInteger(L.y),right=px<W-110;
+    h+=`<text class="pl" x="${right?px+14:px-14}" y="${Math.max(py-12,m.t+14)}" text-anchor="${right?'start':'end'}">(${esc(fmt(L.x))}${dec?' ; ':', '}${esc(fmt(L.y))})</text>`}
+  if(!pts.length)h+=`<text x="${W-m.r-8}" y="${m.t+20}" text-anchor="end">Punktene kommer her når du sender inn tall.</text>`;
+  gs.innerHTML=h;
+};
+const ro=new ResizeObserver(draw);ro.observe(gs);
+const all=()=>{rMachine();rBalls();rTable();rRule();draw()};
+
+let busy=false;const queue=[];
+const pause=ms=>new Promise(r=>setTimeout(r,ms));
+async function send(x){
+  if(!isFinite(x)){msg('Det er ikke et tall. Prøv for eksempel 4 eller 2,5.');return}
+  if(busy){queue.push(x);return}
+  busy=true;
+  try{
+    const y=f(x);let i=S.rows.findIndex(r=>r.x===x);const dup=i>=0;S.example=false;
+    setBall(tin,fmt(x));bout.style.opacity=0;svg.classList.add('run');msg('');
+    if(!rm){bin.style.opacity=0;await bin.animate([{transform:'translateX(-70px)',opacity:0},{transform:'translateX(0)',opacity:1,offset:.25},{transform:'translateX(0)',opacity:1,offset:.42},{transform:'translateX(232px)',opacity:1}],{duration:1050,easing:'cubic-bezier(.5,0,.4,1)'}).finished;await pause(450)}
+    if(!dup){S.rows.push({x,y,shown:!S.wait});i=S.rows.length-1}else if(!S.wait)S.rows[i].shown=true;
+    S.li=i;const shown=S.rows[i].shown;setBall(tout,shown?fmt(y):'?');bout.style.opacity=1;
+    if(!rm)await bout.animate([{transform:'translateX(-210px)'},{transform:'translateX(8px)',offset:.8},{transform:'translateX(0)'}],{duration:700,easing:'cubic-bezier(.2,.7,.3,1)'}).finished;
+    svg.classList.remove('run');bin.style.opacity=1;if(!rm)bin.animate([{opacity:0},{opacity:1}],{duration:260});
+    all();save();
+    msg(dup?`${fmt(x)} står allerede i tabellen.`:shown?`${fmt(x)} inn gir ${fmt(y)} ut.`:`${fmt(x)} inn. Hva kommer ut?`);
+  }finally{busy=false;svg.classList.remove('run');bin.style.opacity=1}
+  if(queue.length)send(queue.shift());
+}
+const reveal=i=>{const r=S.rows[i];if(!r||r.shown)return;r.shown=true;all();save();if(i===S.li)msg(`${fmt(r.x)} inn gir ${fmt(r.y)} ut.`)};
+const clearRows=()=>{S.rows=[];S.li=-1;S.example=false;queue.length=0};
+const setRule=steps=>{S.steps=steps;if(!steps[1])S.hide[1]=false;clearRows();all();save();msg('Ny regel. Send inn et tall.')};
+const setHide=(k,v)=>{if(k==='all')S.hide=[v,v];else S.hide[k]=v;all();save()};
+
+$('chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(b)send(Number(b.dataset.v))});
+$('f').addEventListener('submit',e=>{e.preventDefault();const v=parse($('num').value);send(v);if(isFinite(v))$('num').value=''});
+$('next').onclick=()=>{const r=S.rows[S.li];send(r?Math.round((r.x+1)*1000)/1000:0)};
+$('rnd').onclick=()=>send(Math.floor(Math.random()*18)-5);
+$('showAns').onclick=()=>{S.rows.forEach(r=>r.shown=true);all();save();const r=S.rows[S.li];if(r)msg(`${fmt(r.x)} inn gir ${fmt(r.y)} ut.`)};
+$('boutW').addEventListener('click',()=>reveal(S.li));
+$('tb').addEventListener('click',e=>{const b=e.target.closest('.q');if(b)reveal(Number(b.dataset.i))});
+$('scrc').addEventListener('click',e=>{const w=e.target.closest('.win');if(!w)return;const k=w.dataset.k;if(k==='all')setHide('all',false);else setHide(Number(k),!S.hide[k])});
+$('hideAll').onclick=()=>setHide('all',!allH());
+$('waitT').onclick=()=>{S.wait=!S.wait;if(!S.wait)S.rows.forEach(r=>r.shown=true);all();save()};
+document.querySelectorAll('.eye').forEach(b=>b.addEventListener('click',()=>setHide(Number(b.dataset.k),true)));
+$('sort').onclick=()=>{S.sorted=!S.sorted;rTable();save()};
+$('undo').onclick=()=>{S.rows.pop();S.li=S.rows.length-1;S.example=false;all();save();msg('')};
+$('clear').onclick=()=>{clearRows();all();save();msg('Tabellen er tom. Send inn et tall.')};
+const showRule=()=>setHide('all',false);
+$('reveal').onclick=showRule;$('rev2').onclick=showRule;
+$('pre').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setRule(JSON.parse(JSON.stringify(PRE[b.dataset.p])))});
+$('rrule').onclick=()=>{const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),k=Math.random(),a=R(2,5);
+  const st=k<.2?[{op:'+',n:R(2,9)},null]:k<.35?[{op:'*',n:a},null]:[{op:'*',n:a},{op:Math.random()<.5?'+':'-',n:R(1,9)}];
+  S.hide=[true,true];setRule(st);msg('Ny hemmelig regel. Send inn et tall.')};
+document.querySelectorAll('.seg').forEach(s=>s.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  const i=Number(b.dataset.s),op=b.dataset.op,prev=S.steps[i],steps=S.steps.slice();
+  if(op==='none')steps[i]=null;
+  else{const def=op==='*'||op==='/'?2:1,keep=prev&&prev.op!=='sq'&&!(op==='/'&&prev.n===0);steps[i]={op,n:op==='sq'?0:keep?prev.n:def}}
+  setRule(steps)}));
+document.querySelectorAll('.nb button').forEach(b=>b.addEventListener('click',()=>{const i=Number(b.dataset.s),st=S.steps[i];if(!st||st.op==='sq')return;
+  let n=Math.round((st.n+Number(b.dataset.d))*1000)/1000;if(st.op==='/'&&n===0)n+=Number(b.dataset.d);
+  const steps=S.steps.slice();steps[i]={op:st.op,n};setRule(steps)}));
+[0,1].forEach(i=>{const inp=$('n'+i);
+  inp.addEventListener('input',()=>{const st=S.steps[i],v=parse(inp.value);if(!st||!isFinite(v)||(st.op==='/'&&v===0))return;const steps=S.steps.slice();steps[i]={op:st.op,n:v};setRule(steps)});
+  inp.addEventListener('change',rRule)});
+$('fs').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch(e){msg('Fullskjerm virker ikke her. Prøv F11 på tastaturet.')}};
+document.addEventListener('fullscreenchange',()=>{$('fs').querySelector('span').textContent=document.fullscreenElement?'Lukk fullskjerm':'Fullskjerm'});
+all();
+const r0=S.rows[S.li];msg(r0?(r0.shown?`${fmt(r0.x)} inn gir ${fmt(r0.y)} ut.`:'Hva kommer ut?'):'Send inn et tall.');
+}
+</script>
+</body>
+</html>
